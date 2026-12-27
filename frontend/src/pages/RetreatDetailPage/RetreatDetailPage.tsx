@@ -4,6 +4,7 @@ import Header from '../../components/Header/Header';
 import { Retreat } from '../../types';
 import { useToast } from '../../components/common/Toast/ToastContext';
 import { getRetreatById } from '../../services';
+import LoadingMessage from '../../components/common/LoadingMessage/LoadingMessage';
 import ReserveBlock from './ReserveBlock';
 import './RetreatDetailPage.css';
 
@@ -44,7 +45,7 @@ const RetreatDetailPage: React.FC = () => {
       <div className="detail-page">
         <Header />
         <main className="container loader-container">
-          <div className="loading-state">Loading sanctuary details...</div>
+          <LoadingMessage text="Loading sanctuary details..." />
         </main>
       </div>
     );

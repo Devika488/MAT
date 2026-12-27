@@ -1,7 +1,17 @@
 # MyAyurvedaTrip
 
-A proof-of-concept retreat discovery and booking platform built with 
-Node.js, Express, TypeScript, PostgreSQL, and React.
+Find an Ayurveda retreat by describing your goal in plain words, check live
+availability and book. Built with Node.js, Express, TypeScript, PostgreSQL and React.
+
+**[Live demo](https://myayurvedatrip.netlify.app)** (free hosting, so the first load can take about a minute).
+This is a portfolio project that started as an interview task. No real bookings or payments are made.
+
+## Decisions worth a look
+
+- **No double bookings.** `bookings.service.ts` locks the retreat row (`SELECT ... FOR UPDATE`) before counting overlapping stays, so two people cannot take the last place at once.
+- **The AI only chooses and explains.** `recommendation.service.ts` checks its answer against a schema and ignores unknown ids. Names and prices always come from the database.
+- **Search survives an AI outage.** If the AI call fails, simple keyword matching takes over, and the page says so.
+- **Guest details stay private.** Visitors can open the admin page, but names and emails are masked by the API and only a logged-in admin can cancel.
 
 ---
 
@@ -51,10 +61,13 @@ DATABASE_URL=postgresql://postgres:password@localhost:5432/ayurvedatrip
 PORT=3001
 BREVO_API_KEY=your_brevo_api_key_here
 BREVO_SENDER_EMAIL=your_sender_email_here
-GOOGLE_AI_KEY=your_google_ai_key_here
 GROQ_AI_KEY=your_groq_ai_key_here
 FRONTEND_URL=http://localhost:5173
+ADMIN_PASSWORD=choose_a_password
+JWT_SECRET=a_long_random_string
 ```
+
+`GROQ_MODEL` is optional and defaults to `openai/gpt-oss-120b`.
 
 ### 4. Run
 ```bash
@@ -73,6 +86,8 @@ cd backend
 npm test
 ```
 
+The tests empty the tables, so they only run against a local database. Run `npm run seed` afterwards to restore the sample data.
+
 ---
 
 ## API Reference
@@ -85,12 +100,15 @@ npm test
 | GET | /api/retreats/:id/availability | Check availability — ?check_in=&check_out= |
 
 ### Bookings
-- `GET /api/bookings` | List all bookings (supports status/retreat filters, pagination)
+- `GET /api/bookings` | List bookings (supports status/retreat filters, pagination). Names and emails are masked without an admin token
   - Filter by `retreat_id` (ID)
   - Filter by `status` (`confirmed`, `cancelled`)
   - Pagination: `page` (default 1), `limit` (default 10)
 - `POST /api/bookings` | Create a booking (with capacity check)
-- `DELETE /api/bookings/:id` | Cancel a booking
+- `DELETE /api/bookings/:id` | Cancel a booking (admin token required)
+
+### Admin
+- `POST /api/auth/login` | Exchange `{ "password": "..." }` for a 2-hour token
 
 ### Example requests
 ```bash
@@ -125,8 +143,9 @@ curl -X POST http://localhost:3001/api/bookings \
 | Database | PostgreSQL |
 | Validation | Zod |
 | Rate limiting | express-rate-limit |
-| AI | Groq Cloud — Llama 3.3 70B |
+| AI | Groq Cloud — GPT-OSS 120B |
 | Frontend | React, TypeScript, Vite |
+| Admin login | JWT |
 | Tests | Jest, Supertest |
 
 ---

@@ -84,3 +84,10 @@ button {
   margin: 0 auto;
   padding: 0 2rem;
 }
+
+.demo-footer {
+  padding: 2rem;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--color-text-light);
+}

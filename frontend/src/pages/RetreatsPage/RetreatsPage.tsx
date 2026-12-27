@@ -10,6 +10,7 @@ import { Retreat } from '../../types';
 import { getRetreats, getRecommendations } from '../../services/retreatService';
 import { Dropdown } from '../../components/common/Dropdown';
 import { Input } from '../../components/common/Input/Input';
+import LoadingMessage from '../../components/common/LoadingMessage/LoadingMessage';
 
 const RetreatsPage: React.FC = () => {
   const [retreats, setRetreats] = useState<Retreat[]>([]);
@@ -27,6 +28,7 @@ const RetreatsPage: React.FC = () => {
   const itemsPerPage = 6;
 
   const [recommendations, setRecommendations] = useState<any[] | null>(null);
+  const [usedKeywords, setUsedKeywords] = useState(false);
   const [searchGoal, setSearchGoal] = useState('');
   const [isSearching, setIsSearching] = useState(false);
 
@@ -107,6 +109,7 @@ const RetreatsPage: React.FC = () => {
     try {
       const data = await getRecommendations(searchGoal);
       setRecommendations(data.recommendations || []);
+      setUsedKeywords(data.source === 'keywords');
     } catch (err: any) {
       showToast(err.message || 'Failed to get recommendations', 'error');
     } finally {
@@ -135,6 +138,7 @@ const RetreatsPage: React.FC = () => {
                 placeholder="E.g., I have stress and back pain..." 
                 value={searchGoal}
                 onChange={(e) => setSearchGoal(e.target.value)}
+                maxLength={300}
                 onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
                 className="search-input"
                 wrapperClassName="search-input-wrapper"
@@ -208,12 +212,15 @@ const RetreatsPage: React.FC = () => {
         </section>
 
         <section className="retreats-grid">
-          {loading && !recommendations && <div className="loading-state">Loading retreats...</div>}
+          {loading && !recommendations && <LoadingMessage text="Loading retreats..." />}
           {isSearching && <div className="loading-state">Finding best recommendations...</div>}
           {!loading && error && !recommendations && <div className="error-state">{error}</div>}
           
           {recommendations !== null && !isSearching && (
             <>
+              {usedKeywords && recommendations.length > 0 && (
+                <p className="search-note">AI search is unavailable right now, so these are simple keyword matches.</p>
+              )}
               {recommendations.length === 0 ? (
                 <div className="empty-state">
                   <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#ccc" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">

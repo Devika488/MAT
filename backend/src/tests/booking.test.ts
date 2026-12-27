@@ -5,12 +5,16 @@ import sql from '../db/index.js';
 describe('Booking API Comprehensive Tests', () => {
   let retreatId1: number;
   let retreatId2: number;
+  let adminToken: string;
 
   beforeAll(async () => {
     // Get the test retreats created in setup.ts
     const retreats = await sql`SELECT id, capacity FROM retreats WHERE name LIKE 'Test Retreat%' ORDER BY id ASC`;
     retreatId1 = retreats[0].id; // Capacity 1
     retreatId2 = retreats[1].id; // Capacity 2
+
+    const login = await request(app).post('/api/auth/login').send({ password: 'test-password' });
+    adminToken = login.body.token;
   });
 
   const getFutureDate = (days: number) => {
@@ -23,7 +27,7 @@ describe('Booking API Comprehensive Tests', () => {
     it('should create a successful booking', async () => {
       const payload = {
         traveller_name: 'Success User',
-        email: 'devika.ed0116@gmail.com',
+        email: 'guest@example.com',
         retreat_id: retreatId1,
         check_in: getFutureDate(10),
         check_out: getFutureDate(15)
@@ -39,7 +43,7 @@ describe('Booking API Comprehensive Tests', () => {
       // Booking 1: Days 20-25
       await request(app).post('/api/bookings').send({
         traveller_name: 'User 1',
-        email: 'devika.ed0116@gmail.com',
+        email: 'guest@example.com',
         retreat_id: retreatId1,
         check_in: getFutureDate(20),
         check_out: getFutureDate(25)
@@ -48,7 +52,7 @@ describe('Booking API Comprehensive Tests', () => {
       // Booking 2: Days 26-30 (No overlap)
       const res = await request(app).post('/api/bookings').send({
         traveller_name: 'User 2',
-        email: 'devika.ed0116@gmail.com',
+        email: 'guest@example.com',
         retreat_id: retreatId1,
         check_in: getFutureDate(26),
         check_out: getFutureDate(30)
@@ -63,7 +67,7 @@ describe('Booking API Comprehensive Tests', () => {
       // Booking A: 35 to 40
       await request(app).post('/api/bookings').send({
         traveller_name: 'User A',
-        email: 'devika.ed0116@gmail.com',
+        email: 'guest@example.com',
         retreat_id: retreatId1,
         check_in: getFutureDate(35),
         check_out: midDate
@@ -72,7 +76,7 @@ describe('Booking API Comprehensive Tests', () => {
       // Booking B: 40 to 45
       const res = await request(app).post('/api/bookings').send({
         traveller_name: 'User B',
-        email: 'devika.ed0116@gmail.com',
+        email: 'guest@example.com',
         retreat_id: retreatId1,
         check_in: midDate,
         check_out: getFutureDate(45)
@@ -89,7 +93,7 @@ describe('Booking API Comprehensive Tests', () => {
       // First booking fills it
       await request(app).post('/api/bookings').send({
         traveller_name: 'First',
-        email: 'devika.ed0116@gmail.com',
+        email: 'guest@example.com',
         retreat_id: retreatId1,
         check_in: start,
         check_out: end
@@ -98,7 +102,7 @@ describe('Booking API Comprehensive Tests', () => {
       // Second booking overlaps exactly
       const res = await request(app).post('/api/bookings').send({
         traveller_name: 'Second',
-        email: 'devika.ed0116@gmail.com',
+        email: 'guest@example.com',
         retreat_id: retreatId1,
         check_in: start,
         check_out: end
@@ -114,13 +118,13 @@ describe('Booking API Comprehensive Tests', () => {
       const r2_end = getFutureDate(70);
 
       // Fill capacity 2
-      await request(app).post('/api/bookings').send({ traveller_name: 'P1', email: 'devika.ed0116@gmail.com', retreat_id: retreatId2, check_in: r2_start, check_out: r2_end });
-      await request(app).post('/api/bookings').send({ traveller_name: 'P2', email: 'devika.ed0116@gmail.com', retreat_id: retreatId2, check_in: r2_start, check_out: r2_end });
+      await request(app).post('/api/bookings').send({ traveller_name: 'P1', email: 'guest@example.com', retreat_id: retreatId2, check_in: r2_start, check_out: r2_end });
+      await request(app).post('/api/bookings').send({ traveller_name: 'P2', email: 'guest@example.com', retreat_id: retreatId2, check_in: r2_start, check_out: r2_end });
 
       // Overlap: Starts at 65 (inside 60-70)
       const res = await request(app).post('/api/bookings').send({
         traveller_name: 'Overlapper',
-        email: 'devika.ed0116@gmail.com',
+        email: 'guest@example.com',
         retreat_id: retreatId2,
         check_in: getFutureDate(65),
         check_out: getFutureDate(75)
@@ -133,13 +137,13 @@ describe('Booking API Comprehensive Tests', () => {
       const start = getFutureDate(80);
       const end = getFutureDate(90);
       
-      await request(app).post('/api/bookings').send({ traveller_name: 'P1', email: 'devika.ed0116@gmail.com', retreat_id: retreatId2, check_in: start, check_out: end });
-      await request(app).post('/api/bookings').send({ traveller_name: 'P2', email: 'devika.ed0116@gmail.com', retreat_id: retreatId2, check_in: start, check_out: end });
+      await request(app).post('/api/bookings').send({ traveller_name: 'P1', email: 'guest@example.com', retreat_id: retreatId2, check_in: start, check_out: end });
+      await request(app).post('/api/bookings').send({ traveller_name: 'P2', email: 'guest@example.com', retreat_id: retreatId2, check_in: start, check_out: end });
 
       // Overlap: Ends at 85 (inside 80-90)
       const res = await request(app).post('/api/bookings').send({
         traveller_name: 'Overlapper',
-        email: 'devika.ed0116@gmail.com',
+        email: 'guest@example.com',
         retreat_id: retreatId2,
         check_in: getFutureDate(75),
         check_out: getFutureDate(85)
@@ -152,13 +156,13 @@ describe('Booking API Comprehensive Tests', () => {
       const start = getFutureDate(100);
       const end = getFutureDate(110);
       
-      await request(app).post('/api/bookings').send({ traveller_name: 'P1', email: 'devika.ed0116@gmail.com', retreat_id: retreatId2, check_in: start, check_out: end });
-      await request(app).post('/api/bookings').send({ traveller_name: 'P2', email: 'devika.ed0116@gmail.com', retreat_id: retreatId2, check_in: start, check_out: end });
+      await request(app).post('/api/bookings').send({ traveller_name: 'P1', email: 'guest@example.com', retreat_id: retreatId2, check_in: start, check_out: end });
+      await request(app).post('/api/bookings').send({ traveller_name: 'P2', email: 'guest@example.com', retreat_id: retreatId2, check_in: start, check_out: end });
 
       // Overlap: 95 to 115 (Encompasses 100-110)
       const res = await request(app).post('/api/bookings').send({
         traveller_name: 'Overlapper',
-        email: 'devika.ed0116@gmail.com',
+        email: 'guest@example.com',
         retreat_id: retreatId2,
         check_in: getFutureDate(95),
         check_out: getFutureDate(115)
@@ -170,7 +174,7 @@ describe('Booking API Comprehensive Tests', () => {
     it('should return 404 for non-existent retreat', async () => {
       const res = await request(app).post('/api/bookings').send({
         traveller_name: 'Ghost',
-        email: 'devika.ed0116@gmail.com',
+        email: 'guest@example.com',
         retreat_id: 999999,
         check_in: getFutureDate(1),
         check_out: getFutureDate(5)
@@ -184,7 +188,7 @@ describe('Booking API Comprehensive Tests', () => {
       // Create one booking to ensure list isn't empty
       await request(app).post('/api/bookings').send({
         traveller_name: 'List User',
-        email: 'devika.ed0116@gmail.com',
+        email: 'guest@example.com',
         retreat_id: retreatId1,
         check_in: getFutureDate(1),
         check_out: getFutureDate(5)
@@ -202,7 +206,7 @@ describe('Booking API Comprehensive Tests', () => {
       // Create one for retreat1
       await request(app).post('/api/bookings').send({
         traveller_name: 'Filter R1',
-        email: 'devika.ed0116@gmail.com',
+        email: 'guest@example.com',
         retreat_id: retreatId1,
         check_in: getFutureDate(10),
         check_out: getFutureDate(15)
@@ -210,7 +214,7 @@ describe('Booking API Comprehensive Tests', () => {
       // Create one for retreat2
       await request(app).post('/api/bookings').send({
         traveller_name: 'Filter R2',
-        email: 'devika.ed0116@gmail.com',
+        email: 'guest@example.com',
         retreat_id: retreatId2,
         check_in: getFutureDate(10),
         check_out: getFutureDate(15)
@@ -225,8 +229,8 @@ describe('Booking API Comprehensive Tests', () => {
 
     it('should support pagination (limit=1)', async () => {
       // Ensure at least 2 bookings exist
-      await request(app).post('/api/bookings').send({ traveller_name: 'P1', email: 'devika.ed0116@gmail.com', retreat_id: retreatId1, check_in: getFutureDate(20), check_out: getFutureDate(25) });
-      await request(app).post('/api/bookings').send({ traveller_name: 'P2', email: 'devika.ed0116@gmail.com', retreat_id: retreatId1, check_in: getFutureDate(30), check_out: getFutureDate(35) });
+      await request(app).post('/api/bookings').send({ traveller_name: 'P1', email: 'guest@example.com', retreat_id: retreatId1, check_in: getFutureDate(20), check_out: getFutureDate(25) });
+      await request(app).post('/api/bookings').send({ traveller_name: 'P2', email: 'guest@example.com', retreat_id: retreatId1, check_in: getFutureDate(30), check_out: getFutureDate(35) });
 
       const res = await request(app).get('/api/bookings?limit=1&page=1');
       expect(res.status).toBe(200);
@@ -240,14 +244,14 @@ describe('Booking API Comprehensive Tests', () => {
     it('should successfully cancel a booking', async () => {
       const createRes = await request(app).post('/api/bookings').send({
         traveller_name: 'To Cancel',
-        email: 'devika.ed0116@gmail.com',
+        email: 'guest@example.com',
         retreat_id: retreatId1,
         check_in: getFutureDate(200),
         check_out: getFutureDate(205)
       });
 
       const bookingId = createRes.body.id;
-      const cancelRes = await request(app).delete(`/api/bookings/${bookingId}`);
+      const cancelRes = await request(app).delete(`/api/bookings/${bookingId}`).set('Authorization', `Bearer ${adminToken}`);
       
       expect(cancelRes.status).toBe(200);
       expect(cancelRes.body.status).toBe('cancelled');
@@ -259,22 +263,22 @@ describe('Booking API Comprehensive Tests', () => {
     });
 
     it('should return 404 for cancelling non-existent booking', async () => {
-      const res = await request(app).delete('/api/bookings/999999');
+      const res = await request(app).delete('/api/bookings/999999').set('Authorization', `Bearer ${adminToken}`);
       expect(res.status).toBe(404);
     });
 
     it('should return 404 for cancelling an already cancelled booking', async () => {
       const createRes = await request(app).post('/api/bookings').send({
         traveller_name: 'Double Cancel',
-        email: 'devika.ed0116@gmail.com',
+        email: 'guest@example.com',
         retreat_id: retreatId1,
         check_in: getFutureDate(210),
         check_out: getFutureDate(215)
       });
 
       const bookingId = createRes.body.id;
-      await request(app).delete(`/api/bookings/${bookingId}`);
-      const secondCancel = await request(app).delete(`/api/bookings/${bookingId}`);
+      await request(app).delete(`/api/bookings/${bookingId}`).set('Authorization', `Bearer ${adminToken}`);
+      const secondCancel = await request(app).delete(`/api/bookings/${bookingId}`).set('Authorization', `Bearer ${adminToken}`);
       
       expect(secondCancel.status).toBe(404);
     });

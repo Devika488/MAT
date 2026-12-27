@@ -1,7 +1,5 @@
 import sql from '../db/index.js';
-import Groq from 'groq-sdk';
-
-const groq = new Groq({ apiKey: process.env.GROQ_AI_KEY });
+import { pickWithAI, pickWithKeywords, RetreatOption } from './recommendation.service.js';
 
 export class RetreatsService {
   static async getAllRetreats(country?: string, ayurveda_type?: string) {
@@ -74,41 +72,30 @@ export class RetreatsService {
   }
 
   static async recommendRetreats(goal: string) {
-    const result = await sql`
+    const retreats = await sql<RetreatOption[]>`
       SELECT DISTINCT ON (name, location, ayurveda_type) id, name, location, country, duration_days, price_usd, ayurveda_type, image_url
       FROM retreats
       ORDER BY name, location, ayurveda_type, price_usd ASC
     `;
 
-    const retreats = result;
-    const prompt = `You are an Ayurveda wellness expert.
+    let source: 'ai' | 'keywords' = 'ai';
+    let picks;
+    try {
+      picks = await pickWithAI(goal, retreats);
+    } catch (err) {
+      // The AI provider can be down, rate limited or retire a model; search should still work
+      console.error('AI recommendation failed, using keywords:', err);
+      source = 'keywords';
+      picks = pickWithKeywords(goal, retreats);
+    }
 
-A user has this health goal: "${goal}"
-
-Here are the available retreats:
-${JSON.stringify(retreats, null, 2)}
-
-Return a JSON array of the top 3 most suitable retreats ranked by relevance.
-Each item must have:
-- retreat_id (number)
-- name (string)
-- location (string)
-- ayurveda_type (string)
-- price_usd (number)
-- image_url(string)
-- reason (1-2 sentences explaining why this suits the goal)
-
-Return ONLY valid JSON array. No markdown, no explanation outside JSON.`;
-
-    const completion = await groq.chat.completions.create({
-      model: 'llama-3.3-70b-versatile',
-      messages: [{ role: 'user', content: prompt }],
-      temperature: 0.3,
-      max_tokens: 1024,
+    // Names and prices always come from our database, never from the model
+    const byId = new Map(retreats.map((retreat) => [retreat.id, retreat]));
+    const recommendations = picks.map(({ retreat_id, reason }) => {
+      const { name, location, ayurveda_type, price_usd, image_url } = byId.get(retreat_id)!;
+      return { retreat_id, name, location, ayurveda_type, price_usd: Number(price_usd), image_url, reason };
     });
 
-    const text = completion.choices[0]?.message?.content ?? '';
-    const cleaned = text.replace(/```json|```/g, '').trim();
-    return JSON.parse(cleaned);
+    return { source, recommendations };
   }
 }

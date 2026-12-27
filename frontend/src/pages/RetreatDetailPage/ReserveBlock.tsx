@@ -125,7 +125,7 @@ const ReserveBlock: React.FC<ReserveBlockProps> = ({ retreatId }) => {
 
       await createBooking(payload);
 
-      showToast('Booking successfully scheduled! We will contact you soon.', 'success');
+      showToast('Demo booking saved! A demo email is on its way.', 'success');
       
       setCheckIn(null);
       setCheckOut(null);

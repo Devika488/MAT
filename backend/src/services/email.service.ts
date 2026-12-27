@@ -1,4 +1,6 @@
-import { Request, Response, NextFunction } from 'express';
+import { escapeHtml } from '../utils/text.js';
+
+const DEMO_NOTE = `<p style="text-align: center; font-size: 13px; color: #a43a3a; margin: 0 0 24px;">This is a portfolio demo. No real stay was booked and nothing was charged.</p>`;
 
 const getBaseUrl = () => {
   const url = process.env.FRONTEND_URL || 'https://myayurvedatrip.netlify.app';
@@ -45,6 +47,8 @@ export const emailService = {
             </tr>
         </table>
 
+        ${DEMO_NOTE}
+
         <!-- Hero -->
         <div style="margin-bottom: 50px; text-align: center;">
             <img src="${baseUrl}/images/rasayana.jpg" alt="MTA Sanctuary" style="width: 100%; max-width: 600px; border-radius: 12px; display: block; border: 0;">
@@ -54,7 +58,7 @@ export const emailService = {
         <div style="text-align: center; margin-bottom: 40px;">
             <h1 style="font-family: 'Georgia', serif; font-size: 42px; color: #2c4a3e; font-weight: normal; margin: 0 0 25px 0;">Your Sanctuary is Reserved</h1>
             <p style="font-size: 15px; color: #666; line-height: 1.6; margin: 0 auto; max-width: 500px;">
-                Dear ${bookingData.traveller_name},<br><br>
+                Dear ${escapeHtml(bookingData.traveller_name)},<br><br>
                 We are honored that you have chosen MTA Ayurvedic Sanctuary for your journey toward balance. Your space in our garden of healing is now secured. We look forward to welcoming you home.
             </p>
         </div>
@@ -77,7 +81,7 @@ export const emailService = {
                         <p style="font-size: 13px; color: #4a4a4a; margin: 10px 0;"><strong>Location:</strong> ${bookingData.location}</p>
                     </td>
                     <td style="text-align: right; vertical-align: bottom;">
-                        <span style="font-size: 10px; color: #999; text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 5px;">Amount Paid</span>
+                        <span style="font-size: 10px; color: #999; text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 5px;">Demo price</span>
                         <span style="font-size: 32px; color: #2c4a3e; font-weight: bold;">$${Number(bookingData.price).toLocaleString()}</span>
                     </td>
                 </tr>
@@ -110,7 +114,7 @@ export const emailService = {
         body: JSON.stringify({
           sender: { name: 'MTA Sanctuary', email: senderEmail },
           to: [{ email: bookingData.email, name: bookingData.traveller_name }],
-          subject: 'Your Sanctuary is Reserved',
+          subject: '[Demo] Your Sanctuary is Reserved',
           htmlContent: htmlContent
         })
       });
@@ -163,6 +167,8 @@ export const emailService = {
             </tr>
         </table>
 
+        ${DEMO_NOTE}
+
         <!-- Hero -->
         <div style="margin-bottom: 50px; text-align: center;">
             <img src="${baseUrl}/images/detox.jpg" alt="Serene Sanctuary" style="width: 100%; max-width: 600px; border-radius: 12px; display: block; border: 0;">
@@ -172,7 +178,7 @@ export const emailService = {
         <div style="text-align: center; margin-bottom: 40px;">
             <h1 style="font-family: 'Georgia', serif; font-size: 42px; color: #2c4a3e; font-weight: normal; margin: 0 0 25px 0;">Your Sanctuary Reservation Has Been Cancelled</h1>
             <p style="font-size: 15px; color: #666; line-height: 1.6; margin: 0 auto; max-width: 500px;">
-                Dear ${bookingData.traveller_name},<br><br>
+                Dear ${escapeHtml(bookingData.traveller_name)},<br><br>
                 Breath by breath, we acknowledge the shifts in your journey. Per your request or administrative action, your upcoming stay is no longer scheduled.
             </p>
         </div>
@@ -222,7 +228,7 @@ export const emailService = {
         body: JSON.stringify({
           sender: { name: 'My Ayurveda Trip', email: senderEmail },
           to: [{ email: bookingData.email, name: bookingData.traveller_name }],
-          subject: 'Your Sanctuary Reservation Has Been Cancelled',
+          subject: '[Demo] Your Sanctuary Reservation Has Been Cancelled',
           htmlContent: htmlContent
         })
       });

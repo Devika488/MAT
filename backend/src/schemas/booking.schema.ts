@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const createBookingSchema = z.object({
-  traveller_name: z.string().trim().min(1, 'Name is required'),
+  traveller_name: z.string().trim().min(1, 'Name is required').max(100, 'Name is too long'),
   email:          z.string().trim().email('Invalid email').toLowerCase(),
   retreat_id:     z.coerce.number().int().positive('Invalid retreat id'),
   check_in:       z.coerce.date(),

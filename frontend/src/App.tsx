@@ -21,6 +21,9 @@ const App: React.FC = () => {
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
+        <footer className="demo-footer">
+          Portfolio demo by Devika Devadas. No real bookings or payments are made.
+        </footer>
       </ToastProvider>
     </BrowserRouter>
   );

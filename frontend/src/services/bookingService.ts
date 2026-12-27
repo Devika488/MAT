@@ -1,4 +1,5 @@
 import { BookingPayload, PaginatedBookings } from '../types/booking';
+import { authHeaders, logout } from './authService';
 
 export const getBookings = async (params: {
   retreat_id?: number;
@@ -17,8 +18,9 @@ export const getBookings = async (params: {
   const queryString = searchParams.toString();
   const url = `${baseUrl}/api/bookings${queryString ? `?${queryString}` : ''}`;
 
-  const response = await fetch(url);
+  const response = await fetch(url, { headers: authHeaders() });
   if (!response.ok) {
+    if (response.status === 401) logout();
     const errData = await response.json().catch(() => ({}));
     throw new Error(errData.error || 'Failed to fetch bookings');
   }
@@ -43,11 +45,13 @@ export const createBooking = async (payload: BookingPayload) => {
 export const cancelBookingForGuest = async (id: number) => {
   const baseUrl = import.meta.env.VITE_API_URL || '';
   const response = await fetch(`${baseUrl}/api/bookings/${id}`, {
-    method: 'DELETE'
+    method: 'DELETE',
+    headers: authHeaders()
   });
   
   const data = await response.json();
   if (!response.ok) {
+    if (response.status === 401) logout();
     throw new Error(data.error || 'Failed to cancel booking');
   }
   return data;

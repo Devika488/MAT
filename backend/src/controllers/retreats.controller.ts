@@ -57,11 +57,16 @@ export const recommendRetreats = async (req: Request, res: Response): Promise<vo
     return;
   }
 
+  if (goal.length > 300) {
+    res.status(400).json({ error: 'Please keep your goal under 300 characters' });
+    return;
+  }
+
   try {
     const result = await RetreatsService.recommendRetreats(goal);
-    res.json({ goal, recommendations: result });
+    res.json({ goal, ...result });
   } catch (err: any) {
     console.error('Service recommendation error:', err);
-    res.status(502).json({ error: 'AI recommendation unavailable' });
+    res.status(502).json({ error: 'Recommendations are unavailable right now' });
   }
 };

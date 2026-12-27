@@ -4,7 +4,18 @@ dotenv.config();              // ✅ loads .env before anything runs
 
 import sql from '../db/index.js';
 
+// Tests must never send emails or call the AI provider
+delete process.env.BREVO_API_KEY;
+delete process.env.GROQ_AI_KEY;
+process.env.ADMIN_PASSWORD = 'test-password';
+process.env.JWT_SECRET = 'test-secret';
+
 beforeAll(async () => {
+  // These tests empty the tables, so refuse anything but a local database
+  if (!/@(localhost|127\.0\.0\.1)[:/]/.test(process.env.DATABASE_URL || '')) {
+    throw new Error('Tests only run against a local DATABASE_URL');
+  }
+
   // Ensure tables exist
   await sql`
     CREATE TABLE IF NOT EXISTS retreats (

@@ -3,6 +3,9 @@ import Header from '../../components/Header/Header';
 import { Dropdown } from '../../components/common/Dropdown';
 import { getBookings, cancelBookingForGuest } from '../../services/bookingService';
 import { getRetreats } from '../../services/retreatService';
+import { getAdminToken, login, logout } from '../../services/authService';
+import { Input } from '../../components/common/Input/Input';
+import LoadingMessage from '../../components/common/LoadingMessage/LoadingMessage';
 import { FetchedBooking } from '../../types/booking';
 import { useToast } from '../../components/common/Toast/ToastContext';
 import { ConfirmationModal } from '../../components/common/ConfirmationModal/ConfirmationModal';
@@ -17,6 +20,9 @@ const AdminPage: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedBookingId, setSelectedBookingId] = useState<number | null>(null);
+  const [isAdmin, setIsAdmin] = useState(() => !!getAdminToken());
+  const [password, setPassword] = useState('');
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [retreats, setRetreats] = useState<{ id: number; name: string }[]>([]);
   
   const itemsPerPage = 10;
@@ -35,10 +41,11 @@ const AdminPage: React.FC = () => {
       setTotalBookings(response.total);
     } catch (err: any) {
       showToast(err.message || 'Failed to fetch bookings', 'error');
+      setIsAdmin(!!getAdminToken());
     } finally {
       setLoading(false);
     }
-  }, [filterRetreatId, statusFilter, currentPage, showToast]);
+  }, [filterRetreatId, statusFilter, currentPage, showToast, isAdmin]);
 
   const fetchRetreats = useCallback(async () => {
     try {
@@ -70,10 +77,31 @@ const AdminPage: React.FC = () => {
       fetchBookings();
     } catch (err: any) {
       showToast(err.message || 'Failed to cancel', 'error');
+      setIsAdmin(!!getAdminToken());
     } finally {
       setIsModalOpen(false);
       setSelectedBookingId(null);
     }
+  };
+
+  const handleLogin = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setIsLoggingIn(true);
+    try {
+      await login(password);
+      setPassword('');
+      setIsAdmin(true);
+    } catch (err: any) {
+      showToast(err.message || 'Login failed', 'error');
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
+
+  const handleLogout = () => {
+    logout();
+    setBookings([]);
+    setIsAdmin(false);
   };
 
   const retreatOptions = [
@@ -137,6 +165,32 @@ const AdminPage: React.FC = () => {
           </div>
         </div>
 
+        <div className="admin-access">
+          {isAdmin ? (
+            <>
+              <p>You are logged in as admin.</p>
+              <button className="btn-secondary" onClick={handleLogout}>Log out</button>
+            </>
+          ) : (
+            <>
+              <p>You are viewing a read-only demo. Guest details are hidden, and only the admin can cancel bookings.</p>
+              <form className="admin-login" onSubmit={handleLogin}>
+                <Input
+                  type="password"
+                  aria-label="Admin password"
+                  placeholder="Admin password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+                <button className="btn-primary" type="submit" disabled={isLoggingIn || !password}>
+                  {isLoggingIn ? 'Checking...' : 'Log in'}
+                </button>
+              </form>
+            </>
+          )}
+        </div>
+
         <div className="admin-table-wrapper">
           <table className="admin-table">
             <thead>
@@ -154,7 +208,7 @@ const AdminPage: React.FC = () => {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={8} style={{ textAlign: 'center', padding: '2rem' }}>Loading bookings...</td>
+                  <td colSpan={8} style={{ textAlign: 'center', padding: '2rem' }}><LoadingMessage text="Loading bookings..." /></td>
                 </tr>
               ) : bookings.length === 0 ? (
                 <tr>
@@ -177,7 +231,7 @@ const AdminPage: React.FC = () => {
                       </span>
                     </td>
                     <td>
-                      {booking.status === 'confirmed' && (
+                      {isAdmin && booking.status === 'confirmed' && (
                         <button 
                           className="cancel-action-btn"
                           onClick={() => handleCancelClick(booking.id)}
